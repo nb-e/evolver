@@ -18,8 +18,15 @@ CALIBRATIONS_FILENAME = "calibrations.json"
 evolver_conf = {}
 serial_connection = None
 command_queue = []
+_config_path_override = None
 
 sio = socketio.AsyncServer(async_handlers=True)
+
+
+def _config_path():
+    if _config_path_override:
+        return _config_path_override
+    return os.path.realpath(os.path.join(os.getcwd(), os.path.dirname(__file__), evolver.CONF_FILENAME))
 
 class EvolverSerialError(Exception):
     pass
@@ -60,7 +67,7 @@ async def on_command(sid, data):
 
 
     # Save to config the values sent in for the parameter
-    with open(os.path.realpath(os.path.join(os.getcwd(),os.path.dirname(__file__), evolver.CONF_FILENAME)), 'w') as ymlfile:
+    with open(_config_path(), 'w') as ymlfile:
         yaml.dump(evolver_conf, ymlfile)
 
     if immediate:
@@ -320,15 +327,16 @@ def serial_communication(param, value, comm_type):
 
     return returned_data
 
-def attach(app, conf):
+def attach(app, conf, config_path=None):
     """
         Attach the server to the web application.
         Initialize server from config
     """
-    global evolver_conf, serial_connection
+    global evolver_conf, serial_connection, _config_path_override
 
     sio.attach(app)
     evolver_conf = conf
+    _config_path_override = config_path
 
     print('Connected min_eVOLVER Boards:')
     
